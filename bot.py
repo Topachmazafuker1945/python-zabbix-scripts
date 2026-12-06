@@ -59,7 +59,7 @@ def get_zabbix_metrics(name: str) -> dict:
 
         elif name == "get_network":
             network_items = api.item.get(
-                host="Zabbix server",
+                hostids=hosts[0]["hostid"],
                 filter={"key_": 'vfs.file.contents["/sys/class/net/enp3s0/operstate"]'},
                 output=["itemid", "name", "key_", "lastvalue", "status", "units"]
             )

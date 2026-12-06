@@ -46,7 +46,13 @@ def get_zabbix_metrics() -> dict:
         output=["key_", "lastvalue", "units", "value_type", "lastclock"]
     )
 
-    return cpu_items, uptime_items, memory_items,
+    network_items = api.item.get(
+        hostids=hosts[0]["hostid"],
+        filter={"key_": 'vfs.file.contents["/sys/class/net/enp3s0/operstate"]'},
+        output=["itemid", "name", "key_", "lastvalue", "status", "units"]
+    )
+
+    return cpu_items, uptime_items, memory_items, network_items
 
 print(get_zabbix_metrics())
 # users = api.user.get(
