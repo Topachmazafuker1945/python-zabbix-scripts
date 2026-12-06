@@ -15,7 +15,8 @@ PASSWORD = os.getenv("ZABBIX_PASSWORD")
 api = ZabbixAPI(url=ZABBIX_URL)
 
 def get_zabbix_metrics(name: str) -> dict:
-    if name == "get_cpu" or name == "get_memory" or name == "get_uptime":
+    if name == "get_cpu" or name == "get_memory" or name == "get_uptime" or name == "get_network":
+
         api.login(user=USER_NAME, password=PASSWORD)
         hosts = api.host.get(
             filter={
@@ -56,10 +57,21 @@ def get_zabbix_metrics(name: str) -> dict:
 
             return uptime_items
 
+        elif name == "get_network":
+            network_items = api.item.get(
+                host="Zabbix server",
+                filter={"key_": 'vfs.file.contents["/sys/class/net/enp3s0/operstate"]'},
+                output=["itemid", "name", "key_", "lastvalue", "status", "units"]
+            )
+            api.logout()
+
+            return network_items
+
 
 def get_baked_zabbix_metrics(metric_name: str) -> str:
     raw_metrics = get_zabbix_metrics(metric_name)
     # print_text = None
+
 
     for item in raw_metrics:
         key = item["key_"]
@@ -74,8 +86,22 @@ def get_baked_zabbix_metrics(metric_name: str) -> str:
 
         elif metric_name == "get_uptime":
             print_text = "(Время работы)"
-        #
-        # print(f"Метрика: {key} {print_text} | Значение: {value} {units}")
+
+        elif metric_name == "get_network":
+
+            print_text = "(Состояние интерфейса)"
+
+            statuses = {
+                "0": "unknown",
+                "1": "notpresent",
+                "2": "DOWN",
+                "3": "lowerlayerdown",
+                "4": "testing",
+                "5": "dormant",
+                "6": "UP",
+            }
+
+        print(f"Метрика: {key} {print_text} | Значение: {statuses[value]} {units}")
 
     return key, value, units, print_text
 
@@ -83,17 +109,14 @@ def get_baked_zabbix_metrics(metric_name: str) -> str:
 # get_baked_zabbix_metrics("get_cpu")
 # get_baked_zabbix_metrics("get_memory")
 # get_baked_zabbix_metrics("get_uptime")
+# get_baked_zabbix_metrics("get_network")
 
 bot = TeleBot(TG_TOKEN)
-
-#Стартовое сообщение для тг
 
 @bot.message_handler(commands=["start"])
 def send_welcome(message):
     bot.send_message(message.chat.id, "Выберите тип данных для получения:")
     bot.reply_to(message, text=f" Команды для выбора: /get_cpu, /get_memory, /get_uptime", reply_to_message_id=message.message_id)
-
-#Метрики на вывод в тг
 
 @bot.message_handler(commands=["get_cpu", "get_memory", "get_uptime"])
 def send_cpu_data(message):
